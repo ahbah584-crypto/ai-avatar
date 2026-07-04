@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UNIT-01 AI Avatar</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #020d1f;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: 'Segoe UI', sans-serif;
+      gap: 16px;
+      padding: 20px;
+    }
+
+    .status-bar {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12px; color: #4fc3f7;
+      letter-spacing: 0.1em; text-transform: uppercase;
+    }
+    .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #00e5ff; box-shadow: 0 0 6px #00e5ff;
+      animation: pdot 1.5s ease-in-out infinite;
+    }
+    @keyframes pdot { 0%,100%{opacity:1}50%{opacity:0.2} }
+
+    .main-row {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 24px;
+      width: 100%;
+      max-width: 860px;
+      justify-content: center;
+    }
+
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    canvas#cvs {
+      border-radius: 50%;
+      border: 1.5px solid #1a3a6a;
+      box-shadow: 0 0 30px rgba(0,180,255,0.15);
+    }
+
+    .webcam-wrap {
+      position: relative;
+      width: 240px;
+      height: 180px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1.5px solid #1a3a6a;
+      box-shadow: 0 0 20px rgba(0,180,255,0.1);
+    }
+    .webcam-wrap video {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+    .webcam-label {
+      position: absolute;
+      bottom: 6px; left: 8px;
+      font-size: 10px; color: #4fc3f7;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgba(0,10,30,0.7);
+      padding: 2px 6px; border-radius: 4px;
+    }
+    .webcam-dot {
+      position: absolute;
+      top: 8px; right: 8px;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #ff4444;
+      box-shadow: 0 0 6px #ff4444;
+      animation: pdot 1s ease-in-out infinite;
+    }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+      max-width: 420px;
+    }
+
+    .speech-bubble {
+      background: rgba(0,20,50,0.85);
+      border: 1px solid #1a6fa8; border-radius: 12px;
+      padding: 12px 16px; font-size: 14px; color: #b3e5fc;
+      text-align: center; line-height: 1.5;
+      min-height: 52px; display: flex; align-items: center; justify-content: center;
+    }
+
+    .chat-box {
+      background: rgba(0,15,40,0.9);
+      border: 1px solid #1a4a7a; border-radius: 12px; overflow: hidden;
+    }
+    .chat-header {
+      background: rgba(0,10,30,0.95); border-bottom: 1px solid #1a3a6a;
+      padding: 10px 16px; font-size: 12px; color: #4fc3f7;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .tts-toggle {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 11px; color: #4fc3f7; cursor: pointer;
+      background: rgba(0,100,180,0.2); border: 1px solid #1a6fa8;
+      border-radius: 6px; padding: 3px 8px;
+    }
+    .messages {
+      padding: 12px; display: flex; flex-direction: column;
+      gap: 8px; min-height: 160px; max-height: 260px; overflow-y: auto;
+    }
+    .msg {
+      padding: 8px 12px; border-radius: 8px;
+      font-size: 13px; line-height: 1.5; max-width: 85%;
+    }
+    .msg.user {
+      background: rgba(0,80,160,0.4); color: #90caf9;
+      align-self: flex-end; border: 1px solid #1a5fa0;
+    }
+    .msg.bot {
+      background: rgba(0,30,70,0.6); color: #b3e5fc;
+      align-self: flex-start; border: 1px solid #0d4a7a;
+    }
+    .input-row {
+      display: flex; gap: 8px; padding: 12px;
+      border-top: 1px solid #1a3a6a;
+    }
+    .input-row input {
+      flex: 1; font-size: 13px;
+      background: rgba(0,20,50,0.8); border: 1px solid #1a5fa0;
+      border-radius: 6px; padding: 8px 12px; color: #b3e5fc; outline: none;
+    }
+    .input-row input::placeholder { color: #4a7a9a; }
+    .input-row button {
+      font-size: 13px; padding: 8px 14px;
+      background: rgba(0,100,200,0.3); border: 1px solid #1a7ad0;
+      border-radius: 6px; color: #90caf9; cursor: pointer;
+      white-space: nowrap;
+    }
+    .input-row button:hover { background: rgba(0,120,220,0.5); }
+
+    .typing-dots span {
+      display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+      background: #4fc3f7; margin: 0 1px;
+      animation: typing 1.2s ease-in-out infinite;
+    }
+    .typing-dots span:nth-child(2){animation-delay:0.2s}
+    .typing-dots span:nth-child(3){animation-delay:0.4s}
+    @keyframes typing{0%,80%,100%{transform:translateY(0);opacity:0.4}40%{transform:translateY(-5px);opacity:1}}
+
+    @media (max-width: 640px) {
+      .main-row { flex-direction: column; align-items: center; }
+      .right-col { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="status-bar">
+    <div class="dot"></div>
+    <span id="statusText">UNIT-01 ONLINE</span>
+  </div>
+
+  <div class="main-row">
+    <div class="left-col">
+      <canvas id="cvs" width="260" height="260"></canvas>
+      <div class="webcam-wrap">
+        <video id="webcam" autoplay playsinline></video>
+        <div class="webcam-label">LIVE INPUT</div>
+        <div class="webcam-dot"></div>
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="speech-bubble">
+        <span id="speechText">Halo! Gua UNIT-01 — gua bisa lihat lo sekarang 👀</span>
+      </div>
+
+      <div class="chat-box">
+        <div class="chat-header">
+          <span>AI Interface</span>
+          <label class="tts-toggle">
+            <input type="checkbox" id="ttsToggle" checked>
+            🔊 Suara
+          </label>
+        </div>
+        <div class="messages" id="messages">
+          <div class="msg bot">Sistem aktif. Kamera nyala. Siap berinteraksi, bro!</div>
+        </div>
+        <div class="input-row">
+          <input type="text" id="userInput" placeholder="Ketik pesan...">
+          <button onclick="sendMessage()">Kirim ↗</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== AVATAR CANVAS =====
+    const cvs = document.getElementById('cvs');
+    const ctx = cvs.getContext('2d');
+    const W = 260, H = 260;
+
+    let mouseX = W/2, mouseY = H/2;
+    let lookX = 0, lookY = 0;
+    let isTalking = false;
+    let mouthOpen = 0, mouthTarget = 0;
+    let blinkT = 0, blinkPhase = 0, blinkProg = 0;
+
+    document.addEventListener('mousemove', e => {
+      const rect = cvs.getBoundingClientRect();
+      mouseX = e.clientX - rect.left;
+      mouseY = e.clientY - rect.top;
+    });
+
+    function insideHead(x, y) {
+      const cx = W/2, cy = H/2 - 10;
+      const nx = (x - cx) / 85;
+      const ny = (y - cy) / 105;
+      if (nx*nx + ny*ny > 1) return false;
+      if (y > cy + 80 && Math.abs(x - cx) > 30) return false;
+      return true;
+    }
+
+    const particles = [];
+    let attempts = 0;
+    while (particles.length < 300 && attempts < 15000) {
+      attempts++;
+      const x = W/2 - 90 + Math.random() * 180;
+      const y = H/2 - 120 + Math.random() * 230;
+      if (!insideHead(x, y)) continue;
+      const distFromCenter = Math.hypot(x - W/2, y - H/2 + 10);
+      particles.push({
+        ox: x, oy: y, x, y,
+        r: Math.random() * 1.8 + 0.5,
+        alpha: 0.3 + Math.random() * 0.5,
+        pulse: Math.random() * Math.PI * 2,
+        speed: Math.random() * 0.3 + 0.1,
+        isEdge: (1 - distFromCenter / 118) < 0.25
+      });
+    }
+
+    const ambients = [];
+    for (let i = 0; i < 45; i++) {
+      ambients.push({
+        x: Math.random()*W, y: Math.random()*H,
+        r: Math.random()*1.2+0.3,
+        vx: (Math.random()-0.5)*0.3, vy: (Math.random()-0.5)*0.3,
+        alpha: Math.random()*0.2+0.05,
+        pulse: Math.random()*Math.PI*2
+      });
+    }
+
+    function loop(t) {
+      ctx.fillStyle = '#020d1f';
+      ctx.fillRect(0, 0, W, H);
+
+      ambients.forEach(p => {
+        p.pulse += 0.02; p.x += p.vx; p.y += p.vy;
+        if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+        if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+        ctx.fillStyle = `rgba(30,100,180,${p.alpha*(0.6+0.4*Math.sin(p.pulse))})`;
+        ctx.fill();
+      });
+
+      const cx = W/2, cy = H/2 - 10;
+      const mdx = (mouseX - cx) / (W/2);
+      const mdy = (mouseY - cy) / (H/2);
+      lookX += (Math.max(-1,Math.min(1,mdx))*5 - lookX) * 0.07;
+      lookY += (Math.max(-1,Math.min(1,mdy))*4 - lookY) * 0.07;
+
+      blinkT++;
+      if (blinkT > 180+Math.random()*120 && blinkPhase===0){blinkPhase=1;blinkProg=0;blinkT=0;}
+      if (blinkPhase===1){blinkProg+=0.18;if(blinkProg>=1){blinkPhase=2;blinkProg=1;}}
+      else if (blinkPhase===2){blinkProg-=0.14;if(blinkProg<=0){blinkPhase=0;blinkProg=0;}}
+
+      mouthTarget = isTalking ? 0.5+Math.sin(t*0.025)*0.4 : 0;
+      mouthOpen += (mouthTarget - mouthOpen) * 0.15;
+
+      particles.forEach(p => {
+        p.pulse += p.speed*0.04;
+        p.x = p.ox + Math.sin(t*0.001+p.pulse)*2.5;
+        p.y = p.oy + Math.cos(t*0.0013+p.pulse)*2;
+        const dist = Math.hypot(p.x-cx, p.y-(cy+15));
+        const gf = Math.max(0,1-dist/118);
+        const pulse = 0.6+0.4*Math.sin(p.pulse*2+t*0.002);
+        if (p.isEdge){ctx.shadowBlur=8;ctx.shadowColor='rgba(0,220,255,0.7)';}
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r*(0.8+0.4*gf), 0, Math.PI*2);
+        ctx.fillStyle = p.isEdge
+          ? `rgba(0,${200+Math.floor(55*pulse)},255,${p.alpha*pulse})`
+          : `rgba(0,${100+Math.floor(80*gf)},${180+Math.floor(75*gf)},${p.alpha*pulse})`;
+        ctx.fill();
+        ctx.shadowBlur=0;
+      });
+
+      for(let i=0;i<particles.length;i+=2){
+        for(let j=i+2;j<particles.length;j+=2){
+          const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y;
+          const d=Math.sqrt(dx*dx+dy*dy);
+          if(d<28){
+            ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);
+            ctx.lineTo(particles[j].x,particles[j].y);
+            ctx.strokeStyle=`rgba(0,150,220,${(1-d/28)*0.18})`;
+            ctx.lineWidth=0.5;ctx.stroke();
+          }
+        }
+      }
+
+      const eyeLX=cx-26+lookX*0.5, eyeRX=cx+26+lookX*0.5, eyeY=cy-28+lookY*0.4;
+      [eyeLX, eyeRX].forEach(ex => {
+        const g1=ctx.createRadialGradient(ex,eyeY,4,ex,eyeY,16);
+        g1.addColorStop(0,'rgba(0,200,255,0.25)');g1.addColorStop(1,'rgba(0,100,200,0)');
+        ctx.fillStyle=g1;ctx.beginPath();ctx.arc(ex,eyeY,16,0,Math.PI*2);ctx.fill();
+        ctx.save();ctx.translate(ex,eyeY);ctx.scale(1,1-blinkProg);
+        const g2=ctx.createRadialGradient(0,0,1,0,0,10);
+        g2.addColorStop(0,'rgba(150,230,255,0.9)');g2.addColorStop(0.5,'rgba(0,150,255,0.7)');
+        g2.addColorStop(1,'rgba(0,80,180,0.2)');
+        ctx.fillStyle=g2;ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fill();
+        if(blinkProg<0.7){
+          ctx.fillStyle='rgba(0,10,30,0.95)';ctx.beginPath();
+          ctx.arc(lookX*0.3,lookY*0.25,4.5,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle='rgba(180,240,255,0.9)';ctx.beginPath();
+          ctx.arc(lookX*0.3-2,lookY*0.25-2,1.6,0,Math.PI*2);ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      const mCX=cx, mCY=cy+50, opening=mouthOpen*12;
+      ctx.shadowBlur=6;ctx.shadowColor='rgba(0,180,255,0.4)';
+      ctx.strokeStyle=`rgba(0,180,255,${0.4+mouthOpen*0.5})`;
+      ctx.lineWidth=2;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(mCX-15,mCY);
+      ctx.quadraticCurveTo(mCX,mCY+6+opening,mCX+15,mCY);ctx.stroke();
+      if(mouthOpen>0.1){
+        ctx.beginPath();ctx.moveTo(mCX-15,mCY);
+        ctx.quadraticCurveTo(mCX,mCY-opening*0.3,mCX+15,mCY);ctx.stroke();
+      }
+      ctx.shadowBlur=0;
+
+      const ta=0.12+0.06*Math.sin(t*0.002);
+      ctx.font='bold 30px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.shadowBlur=20;ctx.shadowColor='rgba(0,180,255,0.5)';
+      ctx.fillStyle=`rgba(0,180,255,${ta})`;ctx.fillText('AI',cx,cy+16);ctx.shadowBlur=0;
+
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    // ===== KAMERA =====
+    const video = document.getElementById('webcam');
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(stream => { video.srcObject = stream; })
+      .catch(err => { console.error("Gagal akses kamera:", err); });
+
+    function getSnapshot() {
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth || 320;
+      canvas.height = video.videoHeight || 240;
+      const c = canvas.getContext('2d');
+      c.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', 0.7);
+    }
+
+    // ===== TTS =====
+    const synth = window.speechSynthesis;
+    function speak(text) {
+      if (!document.getElementById('ttsToggle').checked) return;
+      synth.cancel();
+      const utt = new SpeechSynthesisUtterance(text);
+      const voices = synth.getVoices();
+      const idVoice = voices.find(v => v.lang.startsWith('id'));
+      if (idVoice) utt.voice = idVoice;
+      utt.rate=1.0; utt.pitch=1.0; utt.volume=1;
+      utt.onstart=()=>{ isTalking=true; document.getElementById('statusText').textContent='UNIT-01 BERBICARA'; };
+      utt.onend=utt.onerror=()=>{ isTalking=false; document.getElementById('statusText').textContent='UNIT-01 ONLINE'; };
+      synth.speak(utt);
+    }
+
+    // ===== CHAT =====
+    async function sendMessage() {
+      const input = document.getElementById('userInput');
+      const messages = document.getElementById('messages');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+
+      const uMsg = document.createElement('div');
+      uMsg.className='msg user'; uMsg.textContent=text;
+      messages.appendChild(uMsg);
+
+      const tMsg = document.createElement('div');
+      tMsg.className='msg bot';
+      tMsg.innerHTML='<span class="typing-dots"><span></span><span></span><span></span></span>';
+      messages.appendChild(tMsg);
+      messages.scrollTop=messages.scrollHeight;
+
+      document.getElementById('statusText').textContent='MEMPROSES...';
+      document.getElementById('speechText').textContent='Lagi mikir...';
+
+      const snapshot = getSnapshot();
+
+      try {
+        const res = await fetch('http://127.0.0.1:5000/chat', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ message: text, image: snapshot })
+        });
+        const data = await res.json();
+        const reply = data.reply || 'Maaf, ada gangguan nih.';
+        tMsg.textContent=reply;
+        document.getElementById('speechText').textContent=reply.length>70?reply.slice(0,67)+'...':reply;
+        document.getElementById('statusText').textContent='UNIT-01 ONLINE';
+        speak(reply);
+        messages.scrollTop=messages.scrollHeight;
+      } catch(e) {
+        tMsg.textContent='Error koneksi ke server bro, pastiin app.py jalan!';
+        document.getElementById('statusText').textContent='UNIT-01 ONLINE';
+      }
+    }
+
+    document.getElementById('userInput').addEventListener('keydown', e => {
+      if(e.key==='Enter') sendMessage();
+    });
+  </script>
+</body>
+</html>
